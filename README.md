@@ -1,4 +1,4 @@
-# BiasBuster - WIP 0.9.14 testing in progress... please wait
+# BiasBuster - WIP 0.9.15 testing in progress... please wait
 
 A set of tools which ultimate goal is to analyze biases in English Public Broadcasts.
 Currently only handles KJZZ's radio broadcast.
@@ -649,8 +649,6 @@ This project is under [GPL-2.0](https://github.com/audioscavenger/BiasBuster/blo
 Scope creep ahead...
 
 - [ ] WIP
-  - [ ] kjzz.sh
-    - [ ] add option to rename unammed segments.mp3 when schedule was missing. I have 3 months on unnamed files and I can't import them until it's done.
   - [ ] db
     - [ ] add statistics table or more columns for each chunk?
     - [ ] how to store statistics for segments rather then chunks?
@@ -698,6 +696,13 @@ Scope creep ahead...
     - [ ] 
   - [ ] future
     - [ ] dynamic page in PHP or nodeJS/typeScript
+- [x] WIP 0.9.15 WIP
+  - [x] kjzz.sh
+    - [x] add option to rename unammed segments.mp3 when schedule was missing. I have 3 months on unnamed files and I can't import them until it's done.
+    - [x] added actual getopts with log options
+    - [x] tested properly and accepts new command print with either YYYY-MM-DD or YYYY/WW
+  - [ ] python
+    - [ ] WIP and I forgot where I stopped
 - [x] WIP 0.9.14 WIP
   - [x] Windows part 1
     - [x] BiasBuster-whisper.cmd now imports even individual mp3 files + python commands calls updated
@@ -706,10 +711,12 @@ Scope creep ahead...
     - [ ] upgrade OpenPlayerJS
     - [ ] fix closed captions not showing up anymore
   - [x] python
+    - [x] all sql commands in sql dict
     - [x] info/error/warning now prints line numbers
     - [x] simplified generateHtml()
     - [x] added genTitle and using gettextDict everywhere
     - [x] variabilize station name
+    - [ ] add unit tests
     - [ ] test --text if it needs folder path or not
     - [ ] test weekNumber 1 vs 01
     - [ ] detect multiple schedules and load the right one as needed
