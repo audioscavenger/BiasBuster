@@ -36,6 +36,7 @@ set author=AudioscavengeR
 :defaults
 set LOG="%~sdpn0.log"
 set busybox=
+set process_folder=
 set textsToImport=
 
 set WhisperFasterPath=E:\GPT\Faster-Whisper-XXL
@@ -84,6 +85,9 @@ IF NOT DEFINED models (
   set models=%existingModels%
 )
 
+
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 :main
 title BiasBuster: transcribe sounds to text with Whisper-Faster
 set PATH=%WhisperFasterPath%;%PythonVenv%;%PATH%
@@ -104,129 +108,127 @@ if /I NOT "%html%"=="y" (
 )
 
 if /I "%html%"=="y" set misInfo=y
+IF /I "%reprocess%"=="y" set force=--force
 
+REM no arguments? open a command prompt
+IF     "%~1"=="" cmd /k && exit /b 0
 
-:: folder was passed
 IF EXIST "%~1\*.mp3" (
-  
-  set week=%~n1
-  pushd %1\..
-  set year=%CD:~-4%
-  popd
-  set importTexts=--import --folder %1
-  set htmlGen=--html %year%/%week% --autoGenerate
-  set misInfoGen=--gettext year=%year%+week=%week% --misInformation --noMerge
-  
-  
-  echo mkdir "%~1\done"
-  mkdir "%~1\done"
-  
-  :: first, address reprocess by deleting processed files, in case the batch was interrupted for instance
-  IF /I "%reprocess%"=="n" (
-    for %%a in ("%~1\*.mp3") DO (
-      IF EXIST "%%~sdpna.text" (
-        IF /I "%deleteMp3%"=="y" (
-          echo deleting "%%~a" 1>&2
-          del /f /q "%%~a"
-        REM ) ELSE (
-          REM move processed files so we don't reprocess them
-          REM echo ERROR: conflict: you don't want to reprocess %%a but also don't want to delete processed files.
-          REM echo make up your mind.
-          REM echo:
-          REM pause
-          REM exit /b 1
-        )
-      )
-    )
-  )
-
-  REM :: process files in folder one by one (overhead induced as whisper will reload the model each time):
-  REM for %%a in ("%~1\*.mp3") DO (
-    REM echo busybox time %WhisperBin% "%%~a" -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa | busybox tee -a %LOG%
-    REM busybox time %WhisperBin% "%%~a" -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa 2>"%%~a.%model%.log" && IF /I "%deleteMp3%"=="y" del /q "%%~a"
-  REM )
-
-  REM :: process folder recursively (faster):
-  IF DEFINED busybox (
-    echo busybox time %WhisperBin% "%~1" --batch_recursive -pp --language=%language% --model=%model% --output_format=all --device=cuda --output_dir="%~1" | busybox tee -a %LOG%
-    busybox time %WhisperBin% "%~1" --batch_recursive -pp --language=%language% --model=%model% --output_format=all --device=cuda --output_dir="%~1"
-  ) ELSE (
-    echo %WhisperBin% "%~1" --batch_recursive -pp --language=%language% --model=%model% --output_format=all --device=cuda --output_dir="%~1" >>%LOG%
-    echo %WhisperBin% "%~1" --batch_recursive -pp --language=%language% --model=%model% --output_format=all --device=cuda --output_dir="%~1"
-    %WhisperBin% "%~1" --batch_recursive -pp --language=%language% --model=%model% --output_format=all --device=cuda --output_dir="%~1"
-  )
-
-  for %%a in ("%~1\*.mp3") DO (
-    IF EXIST "%%~sdpna.text" (
-      IF /I "%deleteMp3%"=="y" (
-        echo deleting "%%~a" 1>&2
-        del /f /q "%%~a"
-      ) ELSE (
-        echo move /y "%%~a" "%%~sdpa\done\%%~nxa" 1>&2
-        move /y "%%~a" "%%~sdpa\done\%%~nxa" 1>&2
-      )
-    )
-  )
-
+  set "process_folder=%~1"
+  call :process_folder %1
 ) ELSE (
-  REM :: short list of files.mp3 was passed
-  for %%a in (%*) DO (
-    IF /I "%%~xa"==".mp3" (
-      IF DEFINED busybox (
-        echo busybox time %WhisperBin% %%a -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa | busybox tee -a %LOG%
-        busybox time %WhisperBin% %%a --language en --model %model% --output_format=all --device=cuda --output_dir %%~sdpa 2>"%%~a.%model%.log" && IF /I "%deleteMp3%"=="y" del /q "%%~a"
-      ) ELSE (
-        echo %WhisperBin% %%a -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa >>%LOG%
-        echo %WhisperBin% %%a -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa
-        %WhisperBin% %%a -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdpa 2>"%%~a.%model%.log" && IF /I "%deleteMp3%"=="y" del /q "%%~a"
-      )
-    IF EXIST "%%~sdpna.text" call set textsToImport=%textsToImport% "%%~sdpna.text"
+  set "process_folder=%~sdp1"
+  IF /I "%~x1"==".mp3" call :process_files %*
+)
+
+call :import "%process_folder%"
+
+goto :end
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+
+
+:process_folder folder
+:: folder was passed
+
+set week=%~n1
+pushd %1\..
+set year=%CD:~-4%
+popd
+set htmlGen=--html %year%/%week% --autoGenerate
+set misInfoGen=--gettext year=%year%+week=%week% --misInformation --noMerge
+
+
+echo mkdir "%~1\done"
+mkdir "%~1\done"
+
+:: first, address reprocess by deleting processed files, in case the batch was interrupted for instance
+for %%a in ("%~1\*.mp3") DO (
+  IF EXIST "%%~sdpna.text" (
+    IF /I "%reprocess%"=="y" (
+      call :process %%a && call :post_process %%a
     )
+  ) ELSE (
+    call :process %%a && call :post_process %%a
   )
 )
 
-IF NOT EXIST "%~1\*.mp3" set importTexts=--import --text
 
-REM no arguments? open a command prompt
-IF     "%~1"=="" cmd /k
+:process_files files
+
+REM :: short list of files.mp3 was passed
+for %%a in (%*) DO (
+  IF /I "%%~xa"==".mp3" (
+    IF EXIST "%%~sdpna.text" (
+      IF /I "%reprocess%"=="y" (
+        call :process %%a && call :post_process %%a && call set textsToImport=%textsToImport% "%%~sdpna.text"
+      )
+    ) ELSE (
+      call :process %%a && call :post_process %%a && call set textsToImport=%textsToImport% "%%~sdpna.text"
+    )
+  )
+)
+goto :EOF
 
 
-:import
+:process file
+IF DEFINED busybox (
+  echo busybox time %WhisperBin% %1 -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdp1 | busybox tee -a %LOG%
+  busybox time %WhisperBin% %1 --language en --model %model% --output_format=all --device=cuda --output_dir %%~sdp1 2>"%%~a.%model%.log" && IF /I "%deleteMp3%"=="y" del /q "%%~a"
+) ELSE (
+  echo %WhisperBin% %1 -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdp1 >>%LOG%
+  echo %WhisperBin% %1 -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdp1
+  %WhisperBin% %1 -pp --language=%language% --model %model% --output_format=all --device=cuda --output_dir %%~sdp1 2>"%%~a.%model%.log" && IF /I "%deleteMp3%"=="y" del /q "%%~a"
+)
+
+goto :EOF
+
+
+:post_process file
+IF /I "%deleteMp3%"=="y" (
+  echo deleting %1 1>&2
+  del /f /q %1
+) ELSE (
+  echo move /y %1 "%%~sdp1\done\%%~nx1" 1>&2
+  move /y %1 "%%~sdp1\done\%%~nx1" 1>&2
+)
+goto :EOF
+
+
+:import process_folder
 if /I NOT "%import%"=="y" (
   echo:
   echo IMPORT DISABLED!
   echo to import:                 python KJZZ-db.py --import --folder "%~1"
   echo to import + generate html: python KJZZ-db.py --import --folder "%~1" --html %year%/%week% --autoGenerate
   echo to       generate misInfo: python KJZZ-db.py --gettext year=%year%+week=%week% --misInformation --noMerge
-  goto :end
+  goto :EOF
 )
 
-IF /I NOT "%reprocess%"=="n" set force=--force
+IF EXIST "%~1\*.text" (
+  REM :: everything went fine, we have transcripts of the mp3 and it's a folder
+  REM so we move the mp3 back to their place
+  REM any thing can go wrong with the python loader, so we don't want to let the user with stuff to move around manually
+  
+  IF NOT DEFINED textsToImport (
+    echo moving done\*.mp3 back to ..\
+    move /y "%~1\done\*.mp3" "%~1\" >NUL 2>&1 && rd /Q "%~1\done"
+  )
+  
+  IF /I "%deleteLogs%"=="y" (
+    echo deleting "%~1\*.log"
+    del /f /q "%~1\*.log"
+  )
 
-IF NOT "%~1"=="" (
-  IF EXIST "%~1\*.text" (
-    REM :: everything went fine, we have transcripts of the mp3 and it's a folder
-    REM so we move the mp3 back to their place
-    REM any thing can go wrong with the python loader, so we don't want to let the user with stuff to move around manually
-    
-    echo moving dpne\*.mp3 back to ..\
-    move /y "%~1\done\*.mp3" %~1\" >NUL 2>&1 && rd /Q %~1\done"
-    
-    IF /I "%deleteLogs%"=="y" (
-      echo deleting %~1\*.log"
-      del /f /q "%~1\*.log"
+  IF DEFINED textsToImport (
+    for %%t in (%textsToImport%) DO (
+      echo python KJZZ-db.py --import --text %%t %force%
+      python KJZZ-db.py --import --text %%t %force%
     )
+  ) ELSE (
+    echo python KJZZ-db.py --import --folder %1 %force%
+    python KJZZ-db.py --import --folder %1 %force%
 
-    IF /I "%import%"=="y" (
-      IF EXIST "%~1\*.mp3" (
-        echo python KJZZ-db.py %importTexts% %force%
-        python KJZZ-db.py %importTexts% %force%
-      ) ELSE (
-        for %%t in (%textsToImport%) DO (
-          echo python KJZZ-db.py %importTexts% %%t %force%
-          python KJZZ-db.py %importTexts% %%t %force%
-        )
-    )
     IF /I "%misInfo%"=="y" (
       echo python KJZZ-db.py %misInfoGen% %force%
       python KJZZ-db.py %misInfoGen% %force%
@@ -237,6 +239,8 @@ IF NOT "%~1"=="" (
     )
   )
 )
+
+goto :EOF
 
 
 :end

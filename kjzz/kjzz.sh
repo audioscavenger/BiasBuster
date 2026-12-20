@@ -4,6 +4,11 @@
 # Json schedules come from https://www.kjzz.org/schedule#weekly
 # They shall be placed under $ROOT with name KJZZ-schedule-YYYYMMDD.json with DD as first day of a week
 # Despite the word isoweek everywhere, we use normal week %W because first/last isoweeks have unfortunate effects on the year value %G
+# version=2.1.1
+
+echo2() {
+echo -e "$@" 1>&2
+}
 
 scheduler() {
   local allexport=true; set -a
@@ -117,10 +122,8 @@ curlDownloader() {
   (($# > 1))  && filename=$2
   [ ! -f "$FLAG" ] && echo "${FLAG} missing. touch ${FLAG}" | tee -a $LOG 1>&2 && return 1
   
-  # command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>\"${ROOT}/${curyear}/${isoweekW}/${filename}.log\"; rm ${PIDFILE}; nohup ${ROOT}/kjzz.sh start &'"
-  # [ "${filename%%Blues*}" != "${filename}" -o "${filename%%Jazz*}" != "${filename}" ] && command="'sleep ${seconds}; rm ${PIDFILE}; nohup ${ROOT}/kjzz.sh start &'"
-  # command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>\"${ROOT}/${curyear}/${isoweekW}/${filename}.log\"; rm ${PIDFILE};'"
-  command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
+  # command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
+  command="'sudo -u docker timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
   
   # exclude musical programs:
   [ "${filename%%Blues*}" != "${filename}" -o "${filename%%Jazz*}" != "${filename}" ] && command="'sleep ${seconds}; rm ${PIDFILE};'"
@@ -138,6 +141,8 @@ kjzzPrintWeek() {
   local allexport=true; set -a
   readableDatePattern="+%a %m %d %H:%M %Z %Y"
 
+  (( $# > 1 )) && startWeekDate=$2
+  
   if [ ${#startWeekDate} -eq 0 ]; then
     # first, let's list all years and weeks available
     for year in ????; do
@@ -147,7 +152,7 @@ kjzzPrintWeek() {
     
     # then, let's get the starting date of today
     read startWeekDate startWeekdayNum startisoweekW startYearIsoweekW startWeekYear <<<$(date '+%Y-%m-%d %u %W %Y/%W %Y')
-    read -p "startWeekDate? [${startWeekDate} or ${startYearIsoweekW}] " startWeekDate
+    read -p "${y}startWeekDate?${END} [${startWeekDate} or ${startYearIsoweekW}] " startWeekDate
   fi
   
   # YYYY-MM-DD format
@@ -263,7 +268,7 @@ kjzzPrintWeek() {
   ## we do not add extra double quotes here anymore
   # jq -c 'paths(scalars | true) as $p  | [(  $p[1],$p[0] ), ( getpath($p)  )] | join(";")' ${jsonSchedule} | sed 's/;/"&"/g' >$TMP
   ## however, we now sort by time so we can add extra lines for missing segments as fast as we can
-  jq -rc 'paths(scalars | true) as $p  | [(  $p[1],$p[0] ), ( getpath($p)  )] | join(";")' ${jsonSchedule} | sort -k 1.5 >$TMP
+  jq -rc 'paths(scalars | true) as $p  | [(  $p[1],$p[0] ), ( getpath($p)  )] | join(";")' ${jsonSchedule} | sort -k 1.5 | egrep -v "Blues|Jazz" >$TMP
   $Verbose && echo2 -------------------- Build $TMP
   $Verbose && head -14 $TMP
     # # Fri;00:00;BBC World Service
@@ -283,7 +288,7 @@ kjzzPrintWeek() {
   # exit
   
   ## load arrays from TMP
-  Day=( $(cut -d ';' -f1 $TMP) )
+  Day=( $(cut -d ';' -f1 $TMP ) )
   HHMM=( $(cut -d ';' -f2 $TMP) )
   ## with spaces in items, it's impossible to assign an array directly
   i=0
@@ -314,14 +319,14 @@ kjzzPrintWeek() {
     
     _startReadableDate="${startDay} ${startMon} ${startday} ${_HHMM} ${timezone} ${startyear}"
     _next_HHMM=$(date -d "$_startReadableDate + 30 minutes" "+%H:%M")
-    _notFound=true
+    _segmentNotFound=true
     # we start from $i since we read all values sorted by time
     for j in $( seq $i 1 $firstTotal ); do
       # if we find a matching line for next segment, regardless of program name, exit:
-      [ "${Day[$j]};${HHMM[$j]}" = "${_Day};${_next_HHMM}" ] && _notFound=false && break
+      [ "${Day[$j]};${HHMM[$j]}" = "${_Day};${_next_HHMM}" ] && _segmentNotFound=false && break
     done
     
-    if $_notFound; then
+    if $_segmentNotFound; then
       # if not found, then add this extra segment to each column
       $Debug && echo2 "line $j: Adding   segment ${_Day};${_next_HHMM};${_program}"
       ## no need to update the arrays, as we need them in order, we instead append the TMP file and reload it
@@ -433,21 +438,14 @@ kjzzPrintWeek() {
 
 kjzzDownloader() {
 
+
   [ ! -f "${jsonSchedule}" ] && echo "$curyear-$curmon-$curday $curHHMM ERROR: jsonSchedule NOT FOUND" | tee -a $LOG 1>&2 && return 1
-  
-  [ "${COMMAND}" = "disable" ] && rm -f ${FLAG} && echo "rm -f ${FLAG}: download is now disabled." | tee -a $LOG 1>&2 && return 0
-  [ "${COMMAND}" = "enable" ]  && touch ${FLAG} && echo "touch ${FLAG}: download is now enabled." | tee -a $LOG 1>&2 && return 0
-
-  [ ! -f "$FLAG" ] && echo "$curyear-$curmon-$curday $curHHMM ${FLAG} missing. touch ${FLAG}" | tee -a $LOG 1>&2 && return 1
-
-  [ "${COMMAND}" = "print" ] && kjzzPrintWeek && return 0
-  
-  [ -f "${ROOT}/${curyear}/${isoweekW}/${filename}" ]  && KJZZ_FILE=true && lsof "${ROOT}/${curyear}/${isoweekW}/${filename}" >/dev/null 2>&1 && KJZZ_FILE_LOCK=true
+  [ -f "${ROOT}/${curyear}/${isoweekW}/${filename}" ]  && KJZZ_FILE=true && lsof "${ROOT}/${curyear}/${isoweekW}/${filename}" >/dev/null 2>&1 && KJZZ_RUN_LOCK=true
   [ -f "${PIDFILE}" ] && KJZZ_PID=true && PID=$(cat ${PIDFILE})
   [ -n "$PID" ] && ps -q $PID >/dev/null 2>&1 && KJZZ_PID_RUNNING=true
   
-  [ $KJZZ_PID_RUNNING = true -a $KJZZ_FILE_LOCK = true ]  && echo "$curyear-$curmon-$curday $curHHMM kjzzDownloader $G$PID$END is appending \"${g}${curyear}/${isoweekW}/${filename}${END}\" for the next $HIGH$((secUntilNextHalf / 60))$END mm = $secUntilNextHalf s" 1>&2 && RETURN=1
-  [ $KJZZ_PID_RUNNING = true -a $KJZZ_FILE_LOCK = false ] && {
+  [ $KJZZ_PID_RUNNING = true -a $KJZZ_RUN_LOCK = true ]  && echo "$curyear-$curmon-$curday $curHHMM kjzzDownloader $G$PID$END is appending \"${g}${curyear}/${isoweekW}/${filename}${END}\" for the next $HIGH$((secUntilNextHalf / 60))$END mm = $secUntilNextHalf s" 1>&2 && RETURN=1
+  [ $KJZZ_PID_RUNNING = true -a $KJZZ_RUN_LOCK = false ] && {
     [ "${filename%%Blues*}" != "${filename}" -o "${filename%%Jazz*}" != "${filename}" ] && {
       echo "$curyear-$curmon-$curday $curHHMM Will NOT download music. Sleeping for the next $HIGH$((secUntilNextHalf / 60))$END mn = $secUntilNextHalf s. stop it?" | tee -a $LOG 1>&2 && RETURN=0
     } || {
@@ -461,7 +459,7 @@ kjzzDownloader() {
     rm ${PIDFILE}
     RETURN=4
   }
-  [ $KJZZ_PID = false -a $KJZZ_FILE_LOCK = true ] && {
+  [ $KJZZ_PID = false -a $KJZZ_RUN_LOCK = true ] && {
     # It is implied that there can be only one downloader per server. 
     # Also we proved that {filename} is locked by a process with lsof. PID cannot be null
     PID=$(pgrep -f "${filename}" | head -1)
@@ -469,17 +467,33 @@ kjzzDownloader() {
     echo $PID >${PIDFILE}
     RETURN=5
   }
-  [ $KJZZ_PID = false -a $KJZZ_FILE_LOCK = false ] && {
+  [ $KJZZ_PID = false -a $KJZZ_RUN_LOCK = false ] && {
     [ "${filename%%Blues*}" != "${filename}" -o "${filename%%Jazz*}" != "${filename}" ] && echo "$curyear-$curmon-$curday $curHHMM Will NOT download music." | tee -a $LOG 1>&2
-    echo "$curyear-$curmon-$curday $curHHMM kjzzDownloader NOPID + NOT RUNNING. start ${program}?" | tee -a $LOG 1>&2
+    echo "$curyear-$curmon-$curday $curHHMM kjzzDownloader NOPID + NOT RUNNING. start downloading '${program}'?" | tee -a $LOG 1>&2
     # [ -f "$LOG" ] && rm $LOG
     RETURN=0
   }
   
-  [ "${COMMAND}" = "stop" -a $KJZZ_PID_RUNNING = true ] && pkill -TERM -P "$PID" && rm ${PIDFILE} && echo "$curyear-$curmon-$curday $curHHMM kjzz.pid $G$PID$END killed." | tee -a $LOG 1>&2 && RETURN=0
+  [ "${COMMAND}" = "usage" -o "${COMMANDS}" = "${COMMANDS#*$1}" ] && usage
+  [ "${COMMAND}" = "disable" ] && rm -f ${FLAG} && echo "rm -f ${FLAG}: download is now disabled." | tee -a $LOG 1>&2 && return 0
+  [ "${COMMAND}" = "enable" ]  && touch ${FLAG} && echo "touch ${FLAG}: download is now enabled." | tee -a $LOG 1>&2 && return 0
+  [ "${COMMAND}" = "print" ] && kjzzPrintWeek $* && return 0
+  if [ "${COMMAND}" = "stop" -a $KJZZ_PID_RUNNING = true ]; then
+    # pkill is garbage
+    # pkill -P "$PID" && rm ${PIDFILE} && echo "$curyear-$curmon-$curday $curHHMM kjzz.pid $G$PID$END killed." | tee -a $LOG 1>&2 && RETURN=0
+    ps2kill=$(ps --forest -o pid=,tty=,stat=,time=,cmd= -g $(ps -o sid= -p $PID) | awk '{print $1}')
+    if kill $ps2kill; then
+      echo "$curyear-$curmon-$curday $curHHMM kjzz.pid $G$ps2kill$END killed." | tee -a $LOG 1>&2
+      rm ${PIDFILE}
+      RETURN=0
+    else
+      echo2 error: could not kill pid=$PID
+      RETURN=1
+    fi
+  fi
   [ "${COMMAND}" = "start" -a -f "$FLAG" ] && curlDownloader $secUntilNextHalf && RETURN=0
+  [ ! -f "$FLAG" ] && echo "$curyear-$curmon-$curday $curHHMM FLAG missing. ${c}kjzz.sh ${HIGH}enable${ENDki}" | tee -a $LOG 1>&2 && return 1
   
-  [ "$1" = "" -o "${COMMAND}" = "usage" -o "${COMMANDS}" = "${COMMANDS#*$1}" ] && usage
 
   return $RETURN
 }
@@ -498,7 +512,7 @@ usage() {
   echo2 "filename=$_color$filename$END"
   echo2
   echo2 "schedule: using jsonSchedule=${jsonSchedule} (week $curYearWeek)"
-  [ -f "/etc/cron.d/kjzzDownloader" ] && echo2 "cron:     ${g}cron enabled: ${g12}/etc/cron.d/kjzzDownloader = $(grep start /etc/cron.d/kjzzDownloader)${END}" || echo2 "cron:     ${y}cron missing: add this in /etc/cron.d/kjzzDownloader: ${K}* * * * *   root   /docker/BiasBuster/kjzz/kjzz.sh start${END}"
+  grep -q kjzz.sh /etc/crontab && echo2 "cron:     ${g}enabled: ${g12}$(grep kjzz.sh /etc/crontab)${END}" || echo2 "cron:     ${y}missing: add this in /etc/crontab: ${K}* * * * *   root   $(realpath $0) start${END}"
   echo2 "program:  previous was $prevStart '${programPrev}'"
   ${programFound} && echo2 "${g}program:  current is   $currentStart '${program}'${END}" || echo2 "${Y}program:  WARNING: program name not detected${END}"
   echo2 "program:  next is      $nextStart '${programNext}'"
@@ -506,11 +520,12 @@ usage() {
   echo2 "$0  COMMAND"
   echo2 "    disable          disable download entirely: rm    ${c}${FLAG}${END}"
   echo2 "    enable           enable download:           touch ${c}${FLAG}${END}"
-  echo2 "    stop             stop current download temporarily  (will restart by itself if enabled in cron)"
-  echo2 "    start            start download as per schedule     (should start by itself if enabled in cron)"
+  echo2 "    stop             stop current download temporarily  (will restart by itself if enabled in crontab)"
+  echo2 "    start            start download as per schedule     (should start by itself if enabled in crontab)"
   echo2 "    print            prints all filenames for the isoweekW, useful for debug or mass renaming"
-  echo2 "          -e|--exec  rename all files to be renamed in a print output"
-  echo2 "          [date]     prints for isoweekW date in format YYYY-MM-DD or YYYY/WW"
+  echo2 "                     week format = 2025/40 or 2025-10-06 where for example, 06 is any day of week 40 (06-12 that week)"
+  echo2 "          -e|--exec  rename all files to be renamed (in red)"
+  echo2 "          [week]     prints for isoweekW date in format YYYY-MM-DD or YYYY/WW"
   echo2 "                     Example for week 2025/26:"
   echo2 "${g12}                   2025/26/KJZZ_2025-06-23_Mon_0000-0030_BBC World Service.mp3"${END}
   echo2 "${g12}                   ..."${END}
@@ -538,7 +553,7 @@ export TZ=America/Phoenix
 export ROOT=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 export PIDFILE=${ROOT}/kjzz.pid
 export LOG=${ROOT}/kjzz.log
-export FLAG=${ROOT}/kjzz.start
+export FLAG=${ROOT}/kjzz.enabled
 export chunkLength=30
 export startWeekDate=
 
@@ -552,7 +567,7 @@ export PID=
 export KJZZ_PID=false
 export KJZZ_PID_RUNNING=false
 export KJZZ_FILE=false
-export KJZZ_FILE_LOCK=false
+export KJZZ_RUN_LOCK=false
 
 # $@ is all command line parameters passed to the script.
 # -o is for short options like -v
@@ -586,7 +601,7 @@ case "$1" in
 -j|--json)
     shift
     export jsonScheduleForced=$1
-    [ ! -f "${jsonScheduleForced}" -o "${jsonScheduleForced}" = "${jsonScheduleForced%.json}" ] && echo error: ${jsonScheduleForced} not found && unset jsonScheduleForced
+    [ ! -f "${jsonScheduleForced}" -o "${jsonScheduleForced}" = "${jsonScheduleForced%.json}" ] && echo2 error: ${jsonScheduleForced} not found && unset jsonScheduleForced
     ;;
 -e|--exec) 
     EXECUTE=true
@@ -599,8 +614,7 @@ shift
 done
 
 scheduler
-COMMAND=${COMMAND-$1}
-startWeekDate=$2
+COMMAND=${COMMAND:-$1}
 kjzzDownloader $*
 
 # timeout 1h curl "https://kjzz.streamguys1.com/kjzz_mp3_128" -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0" -H "Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5" -H "Accept-Language: en-US,en;q=0.5" -H "Range: bytes=261876-" -H "DNT: 1" -H "Connection: keep-alive" -H "Sec-Fetch-Dest: audio" -H "Sec-Fetch-Mode: no-cors" -H "Sec-Fetch-Site: cross-site" -H "Accept-Encoding: identity" >bbb.mp3

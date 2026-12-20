@@ -649,6 +649,9 @@ This project is under [GPL-2.0](https://github.com/audioscavenger/BiasBuster/blo
 Scope creep ahead...
 
 - [ ] WIP
+  - [ ] kjzz.sh
+  - [ ] python
+    - [ ] WIP and I forgot where I stopped
   - [ ] db
     - [ ] add statistics table or more columns for each chunk?
     - [ ] how to store statistics for segments rather then chunks?
@@ -701,8 +704,6 @@ Scope creep ahead...
     - [x] add option to rename unammed segments.mp3 when schedule was missing. I have 3 months on unnamed files and I can't import them until it's done.
     - [x] added actual getopts with log options
     - [x] tested properly and accepts new command print with either YYYY-MM-DD or YYYY/WW
-  - [ ] python
-    - [ ] WIP and I forgot where I stopped
 - [x] WIP 0.9.14 WIP
   - [x] Windows part 1
     - [x] BiasBuster-whisper.cmd now imports even individual mp3 files + python commands calls updated

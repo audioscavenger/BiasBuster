@@ -1,7 +1,7 @@
 # BiasBuster
 # author:  AudioscavengeR
 # license: GPLv2
-# version: 0.9.14 WIP
+# version: 0.9.15 WIP
 
 # BUG: images produced by plt.savefig have a wide border
 
@@ -16,13 +16,14 @@
 
 # https://www.kjzz.org/schedule#weekly
 
-# python KJZZ-db.py -i --folder kjzz\2023\40 --model distil-large-v3
-# python KJZZ-db.py -i --folder kjzz\2023\40 --model distil-large-v3 --force
-# python KJZZ-db.py -i --text "kjzz\2023\40\KJZZ_2023-10-08_Sun_2300-2330_BBC World Service.text" --model distil-large-v3
+# python KJZZ-db.py -i --folder S:\GPT\BiasBuster\kjzz\2023\40 --model distil-large-v3
+# python KJZZ-db.py -i --folder S:\GPT\BiasBuster\kjzz\2023\40 --model distil-large-v3 --force
+# python KJZZ-db.py -i --text "S:\GPT\BiasBuster\kjzz\2023\40\KJZZ_2023-10-08_Sun_2300-2330_BBC World Service.text" --model distil-large-v3
+# python KJZZ-db.py -i --text "S:\GPT\BiasBuster\kjzz\2023\40\KJZZ_2023-10-08_Sun_2300-2330_BBC World Service.text" --model distil-large-v3 --force
 
-# python KJZZ-db.py -q title
-# python KJZZ-db.py -q chunkFirst10
-# python KJZZ-db.py -q chunkLast10 -p
+# python KJZZ-db.py -q countByYearByWeek
+# python KJZZ-db.py -q first10
+# python KJZZ-db.py -q last10 -p
 # python KJZZ-db.py -q "select count(*) from schedule" -p
 
 # generate AVIF wordCloud for 1 segment:
@@ -46,7 +47,7 @@
 # python KJZZ-db.py --gettext year=2023+week=42+title="Morning Edition"+Day=Mon --misInformation --graph pie --show
 # python KJZZ-db.py --gettext year=2023+week=42+title="Morning Edition"+Day=Mon --misInformation --noMerge   --show
 
-# python KJZZ-db.py --html 42 --byChunk
+# python KJZZ-db.py --html 2023/42 --byChunk
 # python KJZZ-db.py --rebuildThumbnails 2023/41
 # for /l %a in (40,1,47) DO python KJZZ-db.py --html %a --inputStopWordsFiles data\stopWords.ranks.nl.uniq.txt --inputStopWordsFiles data\stopWords.Wordlist-Adjectives-All.txt
 
@@ -78,6 +79,7 @@ import inspect, traceback
 from inspect import currentframe, getframeinfo
 from dateutil import parser
 from pathlib import Path
+from os import PathLike
 # https://docs.python.org/3/library/collections.html#counter-objects
 from collections import Counter
 from string import Template
@@ -304,12 +306,38 @@ wordCloudDict = {
   },
 }
 
-sqlListLast10text = """ SELECT text from schedule LIMIT 10 """
-sqlLastText       = """ SELECT text from schedule LIMIT 1 """
-sqlFirstText      = """ SELECT text from schedule ORDER BY start DESC LIMIT 1 """
+sql = {}
 
-# BUG: what we want is order by iso week day = %u but only %w (Sunday first) works
-sqlCountsByDay    = """ SELECT Day, title, count(start)
+sql['createScheduleTable'] = """
+  CREATE TABLE schedule (
+        start           TEXT    PRIMARY KEY
+      , stop            TEXT    NOT NULL
+      , week            INTEGER
+      , Day             TEXT    NOT NULL
+      , title           TEXT    NOT NULL
+      , text            TEXT
+      , model           TEXT
+      , misInfo         TEXT
+      );
+  CREATE UNIQUE INDEX [IFK_ScheduleStartStop]    ON "schedule" ([start],[stop]);
+  CREATE        INDEX [IFK_ScheduleWeekTitleDay] ON "schedule" ([week],[title],[Day]);
+"""
+
+sql['createStatsTable'] = """
+  CREATE TABLE statistics (
+        week          INTEGER NOT NULL
+      , Day           TEXT    NOT NULL
+      , title         TEXT    NOT NULL
+      , top100tuples  TEXT
+      , PRIMARY KEY (week, day, title)
+      );
+  """
+
+sql['lastText']       = """ SELECT text from schedule LIMIT 1 """
+sql['firstText']      = """ SELECT text from schedule ORDER BY start DESC LIMIT 1 """
+
+# BUG: what we want is order by iso week day = %u but only %W (Sunday first) works
+sql['countByDay']    = """ SELECT Day, title, count(start)
           from schedule 
           GROUP BY Day, title
           ORDER BY strftime('%w',start)
@@ -323,16 +351,16 @@ sqlCountsByDay    = """ SELECT Day, title, count(start)
   # ('Fri', 'Science Friday', 2),
   # ('Fri', 'The Show', 2),
 
-sqlTitles = """ SELECT title
+sql['titles']         = """ SELECT title
           from schedule 
           GROUP BY title
-          ORDER BY title, strftime('%w',start)
+          ORDER BY title, strftime('%W',start)
           """
 
-sqlCountsByTitle = """ SELECT title, Day, count(title)
+sql['countByTitle']  = """ SELECT title, Day, count(title)
           from schedule 
           GROUP BY title, Day
-          ORDER BY title, strftime('%w',start)
+          ORDER BY title, strftime('%W',start)
           """
 # [
   # ('All Things Considered', 'Fri', 5),
@@ -345,15 +373,15 @@ sqlCountsByTitle = """ SELECT title, Day, count(title)
 # KJZZ_2023-10-09_Mon_0000-0030_BBC World Service
 # https://www.sqlite.org/lang_datefunc.html
 # https://www.sqlshack.com/sql-convert-date-functions-and-formats/
-# python KJZZ-db.py -q chunkLast10 -p
+# python KJZZ-db.py -q last10 -p
 # %w 		day of week 0-6 with Sunday==0 but we want Mon Tue etc
-sqlListChunksFirst10 = Template(""" SELECT '${STATION}_' || strftime('%Y-%m-%d_%w_%H%M-',start) || strftime('%H%M_',stop) || title as chunk
+sql['listChunksFirst10'] = Template(""" SELECT '${STATION}_' || strftime('%Y-%m-%d_%w_%H%M-',start) || strftime('%H%M_',stop) || title as chunk
           from schedule 
           ORDER BY start ASC
           LIMIT 10
           """).safe_substitute(STATION=STATION)
 
-sqlListChunksLast10 = Template(""" SELECT '${STATION}_' || strftime('%Y-%m-%d_%w_%H%M-',start) || strftime('%H%M_',stop) || title as chunk
+sql['listChunksLast10'] = Template(""" SELECT '${STATION}_' || strftime('%Y-%m-%d_%w_%H%M-',start) || strftime('%H%M_',stop) || title as chunk
           from schedule 
           ORDER BY start DESC
           LIMIT 10
@@ -366,17 +394,27 @@ sqlListChunksLast10 = Template(""" SELECT '${STATION}_' || strftime('%Y-%m-%d_%w
   # ('KJZZ_2023-10-13_41_1500-1530_All Things Considered',),
   # ('KJZZ_2023-10-13_41_1330-1400_BBC Newshour',),
 
-sqlCountsByWord = """ SELECT title, Day, count(start)
+# to verify week numbers vs strftime('%W'): sql['countByYearByWeek'] = """ SELECT strftime('%Y',start) as year, strftime('%W',start) as week, week, count(start) as chunks, model
+sql['countByYearByWeek'] = """ SELECT strftime('%Y',start) as year, strftime('%W',start) as week, count(start) as chunks, model
           from schedule 
-          GROUP BY title, Day
-          ORDER BY title
+          GROUP BY year, week, week, model
+          ORDER BY year, week
           """
 # [
-  # ('All Things Considered', 'Fri', 5), <- insert word count after the 5
-  # ('All Things Considered', 'Thu', 6),
-  # ('All Things Considered', 'Tue', 1),
-  # ('All Things Considered', 'Wed', 6),
-  # ('BBC Newshour', 'Fri', 2),
+    # ('2023', '40', 2, 'distil-large-v3'),
+    # ('2023', '41', 219, 'small'),
+    # ('2023', '42', 260, 'small'),
+    # ('2023', '43', 260, 'small'),
+    # ('2023', '44', 260, 'small'),
+    # ('2023', '45', 260, 'small'),
+    # ('2023', '46', 260, 'small'),
+    # ('2023', '47', 276, 'small'),
+    # ('2023', '48', 275, 'small'),
+    # ('2023', '49', 275, 'small'),
+    # ('2023', '50', 276, 'small'),
+    # ('2023', '51', 276, 'small'),
+    # ('2023', '52', 276, 'small')
+# ]
 
 # https://www.datacamp.com/tutorial/wordcloud-python
 # https://github.com/amueller/word_cloud/blob/main/examples/simple.py
@@ -399,14 +437,13 @@ class TimeDict:
 class Chunk:
   def __init__(self, inputFile, model=model, loadText=True, progress=""):
     # inputFile could also be a chunkName or gettext: chunk=KJZZ_2023-10-13_Fri_1700-1730_All Things Considered
-    if inputFile.lower().find('chunk=') == 0:
-      preSplit = re.split(r"[=]", inputFile)
-      # self.stem       = preSplit[1]
-      self.inputFile  = self.stem
-    else:
+    # print(type(inputFile))
+    if isinstance(inputFile, str) and inputFile.lower().find('chunk=') == 0:
       self.inputFile = Path(inputFile)
       info("Chunk inputFile: %s" %(self.inputFile), 3)
-    self.model = model
+    # elif isinstance(inputFile, Path):
+    else:
+      self.inputFile = inputFile
     self.dirname = os.path.dirname(self.inputFile)
     info("Chunk dirname: %s" %(self.dirname), 3)
     self.basename = os.path.basename(self.inputFile)
@@ -415,22 +452,25 @@ class Chunk:
     info("Chunk stem: %s" %(self.stem), 3)
     self.ext = Path(self.basename).suffix
     
+    self.model = model
+    
     # actual validation of chunkName:
     self.split = re.split(r"[_-]", self.stem) # ['KJZZ', '2023', '10', '09', 'Mon', '1330', '1400', 'BBC Newshour']
     if len(self.split) != 8:
       raise ValueError("Chunk: invalid name: %s" % (self.inputFile))
       return None
     
-    self.YYYY     = int(self.split[1])
-    self.MM       = int(self.split[2])
-    self.DD       = int(self.split[3])
-    self.week     = datetime.date(self.YYYY,self.MM,self.DD).isocalendar().week
+    self.YYYY     = self.split[1]
+    self.MM       = self.split[2]
+    self.DD       = self.split[3]
+    self.week     = datetime.date(int(self.YYYY),int(self.MM),int(self.DD)).isocalendar().week
     self.Day      = str(self.split[4])
     self.YYYYMMDD = '-'.join(str(x) for x in [self.YYYY,self.MM,self.DD])
     # we want YYYY-MM-DD HH:MM:SS.SSS
     self.startHHMM = ':'.join([self.split[5][:2],self.split[5][2:]])
     self.startTime = ':'.join([self.split[5][:2],self.split[5][2:]]) + ":00.000"
     self.start = ' '.join([self.YYYYMMDD, self.startTime])
+    # print(self.start)   # 2023-10-08 23:00:00.000
     self.stopHHMM = ':'.join([self.split[6][:2],self.split[6][2:]])
     self.stopTime = ':'.join([self.split[6][:2],self.split[6][2:]]) + ":00.000"
     self.stop = ' '.join([self.YYYYMMDD, self.stopTime])
@@ -496,46 +536,23 @@ def db_init(localSqlDb):
   # localSqlDb.unlink()
   conn = sqlite3.connect(localSqlDb)
   cur = conn.cursor()
-  queryScheduleTable = """
-    CREATE TABLE schedule (
-          start           TEXT    PRIMARY KEY
-        , stop            TEXT    NOT NULL
-        , week            INTEGER
-        , Day             TEXT    NOT NULL
-        , title           TEXT    NOT NULL
-        , text            TEXT
-        , model           TEXT
-        , misInfo         TEXT
-        );
-    CREATE UNIQUE INDEX [IFK_ScheduleStartStop]    ON "schedule" ([start],[stop]);
-    CREATE        INDEX [IFK_ScheduleWeekTitleDay] ON "schedule" ([week],[title],[Day]);
-    """
   try:
-    cur.execute(queryScheduleTable)
-    info("queryScheduleTable %s: success" %(localSqlDb), 1)
+    cur.execute(sql['createScheduleTable'])
+    info("createScheduleTable %s: success" %(localSqlDb), 1)
   except Exception as e:
     # sqlite3.OperationalError: table schedule already exists
     if not str(e).find("already exists"):
-      info("queryScheduleTable %s: %s" %(localSqlDb, e), 1)
+      info("createScheduleTable %s: %s" %(localSqlDb, e), 1)
     else:
       records = cursor(localSqlDb, conn, """SELECT count(start) from schedule""")
       info("%s chunks found in schedule %s" %(records[0][0], localSqlDb), 1)
   
-  queryStatsTable = """
-    CREATE TABLE statistics (
-          week          INTEGER NOT NULL
-        , Day           TEXT    NOT NULL
-        , title         TEXT    NOT NULL
-        , top100tuples  TEXT
-        , PRIMARY KEY (week, day, title)
-        );
-    """
   try:
-    cur.execute(queryStatsTable)
-    info("queryStatsTable %s: success" %(localSqlDb), 1)
+    cur.execute(sql['createStatsTable'])
+    info("createStatsTable %s: success" %(localSqlDb), 1)
   except Exception as e:
     if not str(e).find("already exists"):
-      info("queryStatsTable %s: %s" %(localSqlDb, e), 1)
+      info("createStatsTable %s: %s" %(localSqlDb, e), 1)
     else:
       records = cursor(localSqlDb, conn, """SELECT count(*) from statistics""")
       info("%s lines found in statistics %s" %(records[0][0], localSqlDb), 1)
@@ -577,7 +594,7 @@ def db_load(inputFiles, localSqlDb, conn, model, commit, progress=""):
   
   importedFiles = []
   if inputFiles:
-    info("%s files found" %(len(inputFiles)), 1)
+    info("%s files passed" %(len(inputFiles)), 1)
   if not conn:
     conn = sqlite3.connect(localSqlDb)
   
@@ -617,13 +634,15 @@ def db_load(inputFiles, localSqlDb, conn, model, commit, progress=""):
         if len(records) == 0:
           sqlLoad = """ INSERT INTO schedule(start, stop , week, Day, title, text, model) VALUES(?,?,?,?,?,?,?); """
           records = cursor(localSqlDb, conn, sqlLoad, (chunk.start, chunk.stop , chunk.week, chunk.Day, chunk.title, chunk.text, chunk.model), progress)
+          importedFiles += [inputFile]
+          info('Chunk inserted:  "%s" [%.1fk]' % (chunk.basename, chunk.size/1024), 1, progress)
         else:
           # you can only use ? in this case: VALUES(?,?,?,?,?,?,?) - not in a WHERE clause or anything else
           sqlUpdate = """ UPDATE schedule set (text, model) = (?,?) WHERE start = '%s'; """ %(chunk.start)
           records = cursor(localSqlDb, conn, sqlUpdate, (chunk.text, chunk.model), progress)
+          importedFiles += [inputFile]
+          info('Chunk updated:   "%s" [%.1fk]' % (chunk.basename, chunk.size/1024), 1, progress)
         
-        importedFiles += [inputFile]
-        info('Chunk imported:  "%s" [%.1fk]' % (chunk.basename, chunk.size/1024), 1, progress)
       else:
         info('Chunk exist:     "%s"' % (chunk.basename), 2, progress)
         skipped+=1
@@ -1362,7 +1381,7 @@ def readInputFile(inputTextFile):
   
   if os.path.isfile(inputTextFile):
     if (os.path.getsize(inputTextFile) > 0):
-      info("inputTextFile %s passed" % (inputTextFile), 1)
+      info("inputTextFile %s passed" % (inputTextFile), 2)
       return [inputTextFile]
     else:
       info("%s is empty" % (inputTextFile), 1)
@@ -2451,11 +2470,11 @@ def warning(message, RC=0, progress=""):
 def info(message, verbosity=0, progress="", color="white"):
   stack = ''
   infoPattern = f"%-4s info   : %s[white]%s%s[/]"
-  if verbosity >1:
+  if verbosity >0:
     for i in reversed(range(1, len(inspect.stack())-1)): stack += "%s: " %(inspect.stack()[i][3])
-    infoPattern = f"%-4s info   : %-30s[white]%s%s[/]"
+    infoPattern   = f"%-4s info   : %-30s[white]%s%s[/]"
     if verbosity >2:
-      infoPattern = f"%-4s debug  : %-30s[white]%s%s[/]"
+      infoPattern = f"%-4s debug  : %-30s[green]%s%s[/]"
     if verbosity >3:
       infoPattern = f"%-4s debug  : %-30s[magenta]%s%s[/]"
     if color != 'white':
@@ -2466,7 +2485,7 @@ def info(message, verbosity=0, progress="", color="white"):
     if progress:
       progress.console.print(infoPattern %(currentframe().f_back.f_lineno, stack, " ", message))
     else:
-      print (infoPattern %(currentframe().f_back.f_lineno, stack, " ", message), file=sys.stderr)
+      print                 (infoPattern %(currentframe().f_back.f_lineno, stack, " ", message), file=sys.stderr)
 #
 
 def ddebug(*kwargs):
@@ -2485,13 +2504,13 @@ def usage(RC=99, usagePart=""):
   usageQuery     = Template("""
   -q, --query <something>           Quick way to see what's in the db.
               title                 List of unique program titles.
+              first10               List first 10 chunks in db.
+              last10                List last 10 chunks in db.
+              countByYearByWeek     Counts chunks per week by year.
               countByDay            Counts per day and by program.
               countByTitle          Counts per program and by day.
-              chunkFirst10          List first 10 chunks in db.
-              chunkLast10           List last 10 chunks in db.
               first                 Outputs transcripts: first one.
               last                  Outputs transcripts: last one.
-              last10                Outputs transcripts: last 10.
               "select .. from schedule"
                                     Run this sql command.""").safe_substitute()
   
@@ -2511,7 +2530,7 @@ def usage(RC=99, usagePart=""):
   usageGettext   = Template("""
   -g, --gettext < selector=value : chunk= | date= | datetime= | year= | week= | Day= | time= | title= >
                     Outputs all text from the selector:
-                    chunk="${STATION}_YYYY-mm-DD_Ddd_HHMM-HHMM_Title" (run "python ${program} -q chunkLast10" to get an idea.
+                    chunk="${STATION}_YYYY-mm-DD_Ddd_HHMM-HHMM_Title" (run "python ${program} -q last10" to get an idea.
                     date=2023-10-08[+time=HH:MM]
                     datetime="2023-10-08 HH:MM"
                     year=2023
@@ -2621,22 +2640,22 @@ try:
     elif currentArgument in ("-q", "--query"):
       if currentValue in ("-h", "--help"):
         usage(0, "usageQuery")
-      elif currentValue in ("last10","10"):
-        sqlQuery = sqlListLast10text
-      elif currentValue in ("last"):
-        sqlQuery = sqlLastText
-      elif currentValue in ("first"):
-        sqlQuery = sqlFirstText
-      elif currentValue in ("Day","countByDay"):
-        sqlQuery = sqlCountsByDay
-      elif currentValue in ("title"):
-        sqlQuery = sqlTitles
-      elif currentValue in ("countByTitle"):
-        sqlQuery = sqlCountsByTitle
-      elif currentValue in ("chunkFirst10"):
-        sqlQuery = sqlListChunksFirst10
-      elif currentValue in ("chunkLast10","chunksLast10"):
-        sqlQuery = sqlListChunksLast10
+      elif currentValue.lower() in ("first10"):
+        sqlQuery = sql['listChunksFirst10']
+      elif currentValue.lower() in ("last10"):
+        sqlQuery = sql['listChunksLast10']
+      elif currentValue.lower() in ("last"):
+        sqlQuery = sql['lastText']
+      elif currentValue.lower() in ("first"):
+        sqlQuery = sql['firstText']
+      elif currentValue.lower() in ("countbyyearbyweek", "byybw"):
+        sqlQuery = sql['countByYearByWeek']
+      elif currentValue.lower() in ("countbyday","byday","day"):
+        sqlQuery = sql['countByDay']
+      elif currentValue.lower() in ("title"):
+        sqlQuery = sql['titles']
+      elif currentValue.lower() in ("countbytitle"):
+        sqlQuery = sql['countByTitle']
       else:
         sqlQuery = currentValue
       info(("[bright_black]%-20s:[/] %s") % (currentArgumentClean, currentValue), 2)
@@ -2888,8 +2907,8 @@ if importChunks:
     db_load(inputFiles, localSqlDb, conn, model, True)
     
     # finally we will also print a summary:
-    info("python %s -q title" %(localSqlDb), 2)
-    if verbose >2: sqlQuery = sqlCountsByTitle
+    info("python %s -q countByYearByWeek" %(localSqlDb), 2)
+    if verbose >2: sqlQuery = sql['countByYearByWeek']
   else:
     error('No files found to import', 7)
 # importChunks
@@ -2901,7 +2920,7 @@ if importChunks:
 # sometimes a query can be set after an import. 
 # Therefore, execute query comes after.
 #
-# python KJZZ-db.py -q chunkLast10 -v -p
+# python KJZZ-db.py -q last10 -v -p
 #
 if sqlQuery: sqlQueryPrintExec(sqlQuery, pretty)
 
