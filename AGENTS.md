@@ -79,3 +79,13 @@ kjzz/kjzz.sh {disable|enable|stop|start|print} [-v] [-d] [-j schedule.json]
 - Full bug register: `docs/quirks-and-bugs.md` - check it before changing CLI flags, week
   numbering, schedules, dependencies, or the whisper batch. Do not reintroduce documented
   stale README behaviour.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in the Gitea repo `audioscavenger/BiasBuster` Issues on gitea.derewonko.com, accessed via the Gitea MCP server tools. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context layout: `GLOSSARY.md` + `docs/adr/` at repo root (created lazily). See `docs/agents/domain.md`.
