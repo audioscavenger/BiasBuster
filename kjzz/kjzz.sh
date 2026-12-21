@@ -4,7 +4,7 @@
 # Json schedules come from https://www.kjzz.org/schedule#weekly
 # They shall be placed under $ROOT with name KJZZ-schedule-YYYYMMDD.json with DD as first day of a week
 # Despite the word isoweek everywhere, we use normal week %W because first/last isoweeks have unfortunate effects on the year value %G
-# version=2.1.1
+# version=2.1.2
 
 echo2() {
 echo -e "$@" 1>&2
@@ -123,7 +123,7 @@ curlDownloader() {
   [ ! -f "$FLAG" ] && echo "${FLAG} missing. touch ${FLAG}" | tee -a $LOG 1>&2 && return 1
   
   # command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
-  command="'sudo -u docker timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
+  command="'timeout ${seconds}s curl \"https://kjzz.streamguys1.com/kjzz_mp3_128\" -H \"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/118.0\" -H \"Accept: audio/webm,audio/ogg,audio/wav,audio/*;q=0.9,application/ogg;q=0.7,video/*;q=0.6,*/*;q=0.5\" -H \"Accept-Language: en-US,en;q=0.5\" -H \"Range: bytes=261876-\" -H \"DNT: 1\" -H \"Connection: keep-alive\" -H \"Sec-Fetch-Dest: audio\" -H \"Sec-Fetch-Mode: no-cors\" -H \"Sec-Fetch-Site: cross-site\" -H \"Accept-Encoding: identity\" >>\"${ROOT}/${curyear}/${isoweekW}/${filename}\" 2>>/dev/null; rm ${PIDFILE};'"
   
   # exclude musical programs:
   [ "${filename%%Blues*}" != "${filename}" -o "${filename%%Jazz*}" != "${filename}" ] && command="'sleep ${seconds}; rm ${PIDFILE};'"
@@ -133,7 +133,7 @@ curlDownloader() {
   echo2 eval nohup sh -c ${command} \& echo \$! ">${PIDFILE}" 1>&2
   eval nohup sh -c ${command} & echo $! >${PIDFILE}
   echo $curyear-$curmon-$curday $curHHMM kjzzDownloader $G$!$END now running: ${curyear}/${isoweekW}/${filename} | tee -a $LOG 1>&2
-  sudo chown -R 1000:1000 ${ROOT} 2>/dev/null
+  # sudo chown -R 1000:1000 ${ROOT} 2>/dev/null
 }
 
 
@@ -512,7 +512,7 @@ usage() {
   echo2 "filename=$_color$filename$END"
   echo2
   echo2 "schedule: using jsonSchedule=${jsonSchedule} (week $curYearWeek)"
-  grep -q kjzz.sh /etc/crontab && echo2 "cron:     ${g}enabled: ${g12}$(grep kjzz.sh /etc/crontab)${END}" || echo2 "cron:     ${y}missing: add this in /etc/crontab: ${K}* * * * *   root   $(realpath $0) start${END}"
+  grep -q kjzz.sh /etc/crontab && echo2 "cron:     ${g}enabled: ${g12}$(grep kjzz.sh /etc/crontab)${END}" || echo2 "cron:     ${y}missing: add this in /etc/crontab: ${K}* * * * *   docker   $(realpath $0) start${END}"
   echo2 "program:  previous was $prevStart '${programPrev}'"
   ${programFound} && echo2 "${g}program:  current is   $currentStart '${program}'${END}" || echo2 "${Y}program:  WARNING: program name not detected${END}"
   echo2 "program:  next is      $nextStart '${programNext}'"
@@ -621,7 +621,7 @@ kjzzDownloader $*
 # vi /etc/cron.d/kjzzDownloader
 # SHELL=/usr/bin/bash
 # PATH=/exploit/bin:/exploit/PATH/was:/exploit/PATH/profile:/exploit/PATH/PLI:/exploit/PATH/Linux:/exploit/PATH/common:/exploit/PATH/aws:/exploit/PATH/apache:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/sbin:/usr/local/bin:/snap/bin
-# 0,1,30,31 * * * *   root /docker/BiasBuster/kjzz/kjzz.sh start
+# 0,1,30,31 * * * *   docker /docker/BiasBuster/kjzz/kjzz.sh start
 
 
 # LOG looks like so:

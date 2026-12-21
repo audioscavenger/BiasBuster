@@ -1,59 +1,27 @@
 # -------------------------------- custom
-# --> gitsync tool
+# --> gitsync tool ---------------
 **/backup
 gitsync.*
 commit.*.txt
-README.cmd
-# --------------------------------------------
+*_custom.cmd
 
-# ---> BiasBuster
+# ---> BiasBuster ----------------
 misInformation/*
-kjzz/*
-tmp/*
+tmp/
+*.mp3
 *.png
 *.txt
 *.log
 *.zip
 *.7z
 *.lnk
-*.url
 *.exe
 *.tmp
 gitsync*
-
-# untrack kjzz.db:
-#   git update-index --assume-unchanged kjzz.db
-# track it again:
-#   git update-index --no-assume-unchanged kjzz.db
-
-!requirements.txt
-!.gitattributes
-!LICENSE
-!.md
-!.db
-!.py
-!.sh
-!.xlsx
-!.cmd
-
-!heatMap.*.csv
-!stopWords.ranks.nl.txt
-!stopWords.Wordlist-Adjectives-All.txt
-
-!index_template.html
-!data/*
-!assets/*
 assets/*.vsdx
-!fonts/*
 
-!kjzz/fonts
-!kjzz/*css
-!kjzz/*js
-!kjzz/*png
-!kjzz/kjzz.sh
-!kjzz/KJZZ-schedule.json
-!kjzz/KJZZ-schedule.xlsx
-# ---> BiasBuster <---
+index.html
+# -------------------------------- custom
 
 
 # ---> Windows
