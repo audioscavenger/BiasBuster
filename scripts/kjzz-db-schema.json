@@ -1,0 +1,25 @@
+{
+  "based_on_tag": "0.9.14",
+  "divergence": "backup/kjzz.db.bak-20261221 and KJZZ-db.py db_init describe schedule(+misInfo)+statistics+2 indexes (3175 rows in backup); live kjzz.db has schedule only (1261 rows, no indexes). Owner ruled live kjzz.db is truth for this release. Reconcile before next release.",
+  "extracted": "2026-12-22",
+  "freeze_rule": "At release, copy scripts/kjzz-db-schema.sql to scripts/kjzz-db-schema-<version>.sql and stamp schema_release/schema_tag header lines + PRAGMA user_version. Living file never carries a version in its name.",
+  "indexes": [],
+  "package_version_at_extract": "0.9.15",
+  "schema_file": "scripts/kjzz-db-schema.sql",
+  "source": "kjzz.db",
+  "tables": {
+    "schedule": {
+      "columns": [
+        "start",
+        "stop",
+        "week",
+        "day",
+        "title",
+        "text",
+        "model"
+      ],
+      "rows_at_extract": 1261
+    }
+  },
+  "user_version_at_extract": 0
+}

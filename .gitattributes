@@ -1,4 +1,8 @@
 *.cmd text eol=crlf
+*.bat text eol=crlf
+*.ini text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
 .gitattributes export-ignore
 .gitignore export-ignore
 .svnignore export-ignore

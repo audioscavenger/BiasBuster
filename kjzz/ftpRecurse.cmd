@@ -20,8 +20,8 @@ set version=1.7
 :: 1.4  mget recursively, all files + checking if they exist locally
 :: 1.3  mget recursively, all files without checking if they exist locally
 
-set DEBUG=true
-set VERBOSE=true
+REM set DEBUG=true
+REM set VERBOSE=true
 REM set DRYRUN=true
 
 :defaults

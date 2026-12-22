@@ -1,0 +1,5 @@
+#!/bin/sh
+# Staged-only lint and format. Husky runs this under sh on Git Bash.
+# Exit non-zero fails the commit. Globs and tools live in .lintstagedrc.
+npx lint-staged
+npm run changelog:check

@@ -28,7 +28,7 @@ kjzz/kjzz.sh {disable|enable|stop|start|print} [-v] [-d] [-j schedule.json]
 - Live pages: https://www.derewonko.com/kjzz/index.html (weeks 48-51, index starts at week 49)
 - `kjzz.sh` actions: `disable|enable|stop|start|print`
 - `print` takes `YYYY-MM-DD` or `YYYY/WW` and lists that week's filenames. `-e|--exec` renames them. After a new schedule JSON, run `print` for the week, then `-e` to rename chunks to the new titles.
-- Cron on box9070 is every second (BUG-11). README `0,1,30,31 * * * *` and the minute line in `kjzz.sh` usage are stale.
+- Cron on box9670 is every second (BUG-11). README `0,1,30,31 * * * *` and the minute line in `kjzz.sh` usage are stale.
 - No test/lint/typecheck/build commands exist
 - Week numbering canonical = Monday `%W` (BUG-07); schedule JSON in `kjzz/` (BUG-08)
 

@@ -50,3 +50,8 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
+
+# --- local tooling caches
+node_modules/
+__pycache__/
+*.pyc

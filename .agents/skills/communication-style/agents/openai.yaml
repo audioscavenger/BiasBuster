@@ -1,0 +1,5 @@
+interface:
+  display_name: "communication-style"
+  short_description: "Rules for everything a person reads"
+policy:
+  allow_implicit_invocation: true

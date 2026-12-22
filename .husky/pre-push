@@ -1,0 +1,38 @@
+#!/bin/sh
+# Pre-push guard: a bare-semver tag push (0.9.15) must carry release notes.
+# Asserts the tagged version has changelog/<version>.md with a title and at
+# least one bullet, and that package.json agrees with the tag. Ignores
+# unreleased.md, which is empty after a release by design. Non-tag pushes
+# pass through. This repo tags bare semver, not v-prefixed, so both forms
+# are accepted below (v* stripped if present).
+#
+# Bypass with `git push --no-verify` when you really mean it.
+
+version=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_ref" in
+    refs/tags/v*)
+      version="${local_ref#refs/tags/v}"
+      ;;
+    refs/tags/[0-9]*)
+      version="${local_ref#refs/tags/}"
+      ;;
+  esac
+done
+
+[ -n "$version" ] || exit 0
+
+notes="changelog/$version.md"
+fail() { echo "pre-push: $1" >&2; exit 1; }
+
+[ -f "$notes" ] || fail "$notes missing; write release notes before tagging (npm run changelog:write, then the update-changelog skill)."
+
+grep -Eq '^title:[[:space:]]*[^[:space:]]' "$notes" || fail "$notes has no title: line."
+
+grep -Eq '^[[:space:]]*- ' "$notes" || fail "$notes has no bullets."
+
+pkg_version="$(node -p "require('./package.json').version" 2>/dev/null)"
+[ "$pkg_version" = "$version" ] || fail "package.json version $pkg_version does not match tag $version."
+
+exit 0

@@ -2,13 +2,13 @@
 
 ## Cron
 
-box9070 runs `kjzz.sh` every second, since 2023 (BUG-11). The README line
+box9670 runs `kjzz.sh` every second, since 2023 (BUG-11). The README line
 `0,1,30,31 * * * *` and the minute line printed by `kjzz.sh` usage are stale.
 The script header says it must finish in under 1 second.
 
 ## Transfer
 
-MP3s move from box9070 to `S:` by FTP, by hand. There is no sync job yet (BUG-20).
+MP3s move from box9670 to `S:` by FTP, by hand. There is no sync job yet (BUG-20).
 `S:` is meant to mirror `E:`. That mirror is not reconciled (BUG-18).
 
 ## Whisper batch flow

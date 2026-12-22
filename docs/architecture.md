@@ -4,7 +4,7 @@
 
 ### kjzz.sh (Linux cron downloader)
 
-- Runs on box9070, the owner's 2TB Linux VPS, since 2023
+- Runs on box9670, the owner's 2TB Linux VPS, since 2023
 - `ROOT`=script directory (`kjzz/`)
 - `TZ=America/Phoenix`
 - 30-min chunks from `https://kjzz.streamguys1.com/kjzz_mp3_128`, written to `kjzz/year/week/`
@@ -32,15 +32,15 @@
 
 ## Pipeline order
 
-1. box9070 downloads the MP3.
+1. box9670 downloads the MP3.
 2. Owner copies MP3s by FTP to `S:` (manual, BUG-20).
 3. Windows transcribes to `.text`.
 4. `--import`, then `--wordCloud` and `--html`.
-5. HTML and pictures upload to the same box9070 folder as the MP3s. nginx (swag) serves them.
+5. HTML and pictures upload to the same box9670 folder as the MP3s. nginx (swag) serves them.
 
 `S:` is a backup mirror of `E:`. The two are not reconciled, and `E:` cannot hold every MP3 (BUG-18).
 
-Wishlist: website and pictures move to another powerful VPS the owner owns, with MP3 links pointing at box9070 (BUG-23).
+Wishlist: website and pictures move to another powerful VPS the owner owns, with MP3 links pointing at box9670 (BUG-23).
 
 ## Outputs
 

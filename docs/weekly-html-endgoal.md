@@ -46,8 +46,8 @@ each segment needs an AI summary.
 - `kjzz/YYYY/W/index-byChunk.html`
 - word-cloud pictures per programme+Day under `kjzz/YYYY/W/`
 
-Today these upload to the same box9070 folder as the MP3s and nginx (swag) serves
-them. Wishlist: site and pictures on a second VPS, MP3 links left on box9070 (BUG-23).
+Today these upload to the same box9670 folder as the MP3s and nginx (swag) serves
+them. Wishlist: site and pictures on a second VPS, MP3 links left on box9670 (BUG-23).
 
 ## Word-cloud grain
 

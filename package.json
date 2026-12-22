@@ -1,0 +1,27 @@
+{
+  "name": "biasbuster",
+  "version": "0.9.15",
+  "description": "Bias analysis for KJZZ (NPR) broadcasts: stream capture, transcription, word clouds and weekly HTML.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "lint:js": "oxlint",
+    "lint:py": "ruff check .",
+    "format:js": "prettier --ignore-unknown --check .",
+    "format:py": "ruff format --check .",
+    "changelog:build": "node scripts/changelog/build.mjs",
+    "changelog:check": "node scripts/changelog/build.mjs --check",
+    "changelog:write": "node scripts/dev.mjs write-changelog",
+    "dev": "node scripts/dev.mjs",
+    "release": "node scripts/dev.mjs create-release",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
+    "tsrs": "^7.1.0"
+  }
+}

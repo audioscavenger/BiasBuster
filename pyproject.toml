@@ -1,0 +1,7 @@
+[tool.ruff]
+target-version = "py315"
+# House indent is 2 spaces (python-craft). Default ruff width is 4.
+indent-width = 2
+
+[tool.ruff.lint]
+select = ["RUF001", "RUF002", "RUF003"]

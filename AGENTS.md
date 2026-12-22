@@ -6,7 +6,7 @@ Trust executable code over README: README help/examples are stale. Live CLI is
 
 ## Entrypoints
 
-- `kjzz/kjzz.sh` - Linux cron downloader on 2TB VPS box9070, since 2023. Cron is
+- `kjzz/kjzz.sh` - Linux cron downloader on 2TB VPS box9670, since 2023. Cron is
   every second (BUG-11). `ROOT`=script dir, `TZ=America/Phoenix`, 30-min chunks from
   `https://kjzz.streamguys1.com/kjzz_mp3_128` into `kjzz/year/week/`. Needs `jq`,
   `curl`, GNU `date`/`getopt`. Shell and Python must share one schedule JSON.
@@ -21,10 +21,10 @@ Root is a dump (binaries, archives, logs, `kjzz.db`); `tmp/` is scratch;
 
 ## Pipeline order
 
-download mp3 on box9070 -> FTP to `S:` (manual, BUG-20) -> whisper -> `.text` ->
+download mp3 on box9670 -> FTP to `S:` (manual, BUG-20) -> whisper -> `.text` ->
 `--import` -> `--wordCloud`/`--html` -> upload HTML+pictures beside MP3, nginx/swag.
 `S:` mirrors `E:` but is not reconciled (BUG-18). Wishlist: site+pictures on a
-second VPS, MP3 links stay on box9070 (BUG-23).
+second VPS, MP3 links stay on box9670 (BUG-23).
 
 ## Commands
 
@@ -65,7 +65,7 @@ kjzz/kjzz.sh {disable|enable|stop|start|print} [-v] [-d] [-j schedule.json]
   `pngquant`, `pillow` (+ avif/jxl plugins). External: CUDA Faster-Whisper-XXL, `pngquant`, `jq`.
 - Stopwords: levels 0..3 from `data/stopWords.*`, default `stopLevel=3`. Selectors use `+`;
   gettext keys are case-sensitive (`Day=`, not `day=`). Default image is webp q50 (`--imgExt`, `--imgQuality`).
-- Musical shows matching `Jazz`/`Blues` are sleep-skipped. Same show twice in one day shares one word cloud (known TODO).
+- Musical programming is ALWAYS excluded at capture: musical shows matching `Jazz`/`Blues` are sleep-skipped. Same show twice in one day shares one word cloud (known TODO).
 - Costs: full-week word clouds / misinformation heatmaps are slow (synonym dict load); use `--noPics`/`--dryRun`.
   0-byte mp3 crashes the batch. Chunks under 20kB warn.
 - `.cmd` files must stay CRLF. Python/shell are LF.
@@ -93,3 +93,9 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at repo root (created lazily)
 ## Engineering Principles, Coder Routing & Stack Craft
 
 Read [docs/engineering-principles.md](docs/engineering-principles.md) before planning, writing, or reviewing code: it lists the applicable `E:/Users/eric/.agents/skills/pstack/` principle and stack-craft skills per phase, coder subagent dispatch rules, and the review/retro skills. Load the matching stack-craft skill for the ticket's target stack tag.
+
+
+## Changelog
+
+- `changelog/` is read-only: a fix, feature, or merged PR lands without a changelog line. Release notes are written only when the maintainer asks, through the `update-changelog` skill.
+- Load the `communication-style` skill once, at the start of the session, before your first reply.

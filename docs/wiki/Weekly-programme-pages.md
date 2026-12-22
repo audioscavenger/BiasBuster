@@ -37,7 +37,7 @@ clouds are NOT the endgoal picture. Batch pre-generation loop optional.
 
 Inputs: imported rows in `kjzz.db`, schedule JSON in `kjzz/`, pictures auto-gen.
 Outputs: `kjzz/YYYY/W/index-bySegment.html`, `index-byChunk.html`, and per
-programme+Day word-cloud pictures. Published beside the MP3s on box9070.
+programme+Day word-cloud pictures. Published beside the MP3s on box9670.
 
 ## Link
 

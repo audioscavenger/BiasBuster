@@ -1,6 +1,7 @@
 # Vision
 
 BiasBuster is a web app to surface and call out biases in NPR programming, through one of their radio stations, KJZZ.
+Scope is spoken programming only - musical shows (Jazz/Blues etc) are always excluded at capture.
 
 ## Where it is today
 
@@ -19,6 +20,6 @@ BiasBuster is a web app to surface and call out biases in NPR programming, throu
 - The weekly pages mimic the KJZZ schedule (the part the owner is proudest of) but are slow and ill-designed; pure HTML was chosen for responsiveness, result unsatisfying. Open question recorded in docs/quirks-and-bugs.md: keep index.html + per-week subfolders, or go dynamic (and which tech - dynamic adds server load).
 - Week page remains interim viewer until real bias scoring exists (see ../weekly-html-endgoal.md).
 - Beyond the week page, the envisioned product is a dashboard with widgets: most biased segments, most biased reporters by name, etc.
-- Hosting vision: today HTML+pictures live in the same folder as the MP3s on the 2TB storage VPS (box9070, nginx). They do not have to. The website + pictures should move to another powerful VPS the owner owns, linking MP3s on the storage VPS.
+- Hosting vision: today HTML+pictures live in the same folder as the MP3s on the 2TB storage VPS (box9670, nginx). They do not have to. The website + pictures should move to another powerful VPS the owner owns, linking MP3s on the storage VPS.
 
 Technical spec: ../weekly-html-endgoal.md - Known problems: ../quirks-and-bugs.md.

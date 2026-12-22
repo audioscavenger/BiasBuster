@@ -1,0 +1,30 @@
+# Editor defaults. cmd/bat/ini stay CRLF; everything else is LF.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{js,mjs,cjs,jsx,tsx,ts}]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_style = space
+indent_size = 2
+
+[*.{cmd,bat}]
+indent_style = space
+indent_size = 2
+end_of_line = crlf
+
+[*.sh]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+
+[*.ini]
+indent_style = space
+indent_size = 2
+end_of_line = crlf

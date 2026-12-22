@@ -1,6 +1,6 @@
 # BiasBuster
 # author:  AudioscavengeR
-# license: GPLv2
+# license: MIT
 # version: 0.9.15 WIP
 
 # BUG: images produced by plt.savefig have a wide border

@@ -1,8 +1,7 @@
-# BiasBuster - WIP 0.9.15 testing in progress... please wait
+# BiasBuster - WIP reboot in progress... please wait
 
 A set of tools which ultimate goal is to analyze biases in English Public Broadcasts.
-Currently only handles KJZZ's radio broadcast.
-Under active developement since 10/1/2023.
+Currently only handles KJZZ's radio broadcast for 2020-2027 era.
 
 BiasBuster provides an cron 24/7 stream downloader, a SQLite database, 
 and a Python script to output visual statistics and html pages to present all that within the broadcaster's schedule.
@@ -643,7 +642,7 @@ I am by no means an expert in English language or statistics. Any idea to help r
 
 # License
 
-This project is under [GPL-2.0](https://github.com/audioscavenger/BiasBuster/blob/master/LICENSE) License.
+This project is under [MIT](https://github.com/audioscavenger/BiasBuster/blob/master/LICENSE) License.
 
 # Roadmap
 Scope creep ahead...

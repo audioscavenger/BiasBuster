@@ -1,0 +1,9 @@
+{
+  "*.{js,mjs,cjs,jsx,tsx,ts}": ["oxlint", "prettier --write"],
+  "*.{json,md}": ["prettier --write"],
+  "*.py": [
+    "python -m ruff check",
+    "python -m ruff format",
+    "python scripts/check-dash.py"
+  ]
+}
