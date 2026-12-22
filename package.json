@@ -1,6 +1,6 @@
 {
   "name": "biasbuster",
-  "version": "0.9.15",
+  "version": "0.9.21",
   "description": "Bias analysis for KJZZ (NPR) broadcasts: stream capture, transcription, word clouds and weekly HTML.",
   "private": true,
   "license": "MIT",
