@@ -51,7 +51,11 @@ def classify_statement(stmt):
   stripped. Returns None for statements that are not CREATE TABLE/INDEX,
   which the schema files never contain (PRAGMA lines are comments).
   """
-  match = re.match(r"CREATE\s+(UNIQUE\s+)?(TABLE|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?([^\s\"(]+)\"?", stmt, re.IGNORECASE)
+  match = re.match(
+    r"CREATE\s+(UNIQUE\s+)?(TABLE|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?([^\s\"(]+)\"?",
+    stmt,
+    re.IGNORECASE,
+  )
   if not match:
     return None
   return match.group(2).lower(), match.group(3), normalize_sql(stmt)
@@ -107,6 +111,29 @@ def read_db_schema(db_path):
     con.close()
 
 
+def _split_top_level_commas(body):
+  """Split a column-list body on commas at paren depth zero.
+
+  Table-level constraints such as PRIMARY KEY (week, day) contain
+  commas inside their own parentheses; a naive split on every comma
+  would read those fragments as extra columns.
+  """
+  chunks, depth, current = [], 0, ""
+  for char in body:
+    if char == "(":
+      depth += 1
+    elif char == ")":
+      depth -= 1
+    if char == "," and depth == 0:
+      chunks.append(current)
+      current = ""
+    else:
+      current += char
+  if current.strip():
+    chunks.append(current)
+  return chunks
+
+
 def schema_columns(stmt):
   """Return ordered column names parsed from a CREATE TABLE statement.
 
@@ -119,9 +146,15 @@ def schema_columns(stmt):
   if not match:
     return []
   names = []
-  for chunk in match.group(1).split(","):
+  for chunk in _split_top_level_commas(match.group(1)):
     token = chunk.strip().split()[0].strip('"`[]') if chunk.strip() else ""
-    if token and token.upper() not in ("PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "CONSTRAINT"):
+    if token and token.upper() not in (
+      "PRIMARY",
+      "UNIQUE",
+      "CHECK",
+      "FOREIGN",
+      "CONSTRAINT",
+    ):
       names.append(token)
   return names
 
@@ -133,6 +166,7 @@ def compare_objects(kind, schema_objs, db_objs, diffs):
   True, else to normalized sql directly. db_objs maps names to normalized
   sql. Kind is 'table' or 'index' for the diff labels.
   """
+
   def norm_of(value):
     return value[0] if isinstance(value, tuple) else value
 
@@ -171,14 +205,22 @@ def compare_columns(schema_tables, db_columns, diffs):
         break
     else:
       longer = "schema" if len(expected) > len(actual) else "db"
-      diffs.append(f"table {name} column count differs: schema {len(expected)} vs db {len(actual)} ({longer} longer)")
+      diffs.append(
+        f"table {name} column count differs: schema {len(expected)} vs db {len(actual)} ({longer} longer)"
+      )
 
 
 def main(argv=None):
   """Parse args, compare db against schema file, print diffs, return exit code."""
   parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-  parser.add_argument("--db", default="kjzz.db", help="database file to check (default: kjzz.db)")
-  parser.add_argument("--schema", default="scripts/kjzz-db-schema.sql", help="schema file to match (default: scripts/kjzz-db-schema.sql)")
+  parser.add_argument(
+    "--db", default="kjzz.db", help="database file to check (default: kjzz.db)"
+  )
+  parser.add_argument(
+    "--schema",
+    default="scripts/kjzz-db-schema.sql",
+    help="schema file to match (default: scripts/kjzz-db-schema.sql)",
+  )
   args = parser.parse_args(argv)
 
   try:

@@ -1,13 +1,49 @@
 {
-  "based_on_tag": "0.9.14",
-  "divergence": "backup/kjzz.db.bak-20261221 and KJZZ-db.py db_init describe schedule(+misInfo)+statistics+2 indexes (3175 rows in backup); live kjzz.db has schedule only (1261 rows, no indexes). Owner ruled live kjzz.db is truth for this release. Reconcile before next release.",
+  "based_on_tag": "0.9.21",
+  "divergence": "fossil incident: previous extraction captured the git-tracked fossil kjzz.db blob 2060ec00... (33MB, 1261 rows, schedule only, no indexes or seed tables). The corrected source is kjzz.db restored byte-identical from backup/kjzz.db.bak-20261221 (sha256 bfc2bb7766ac32ed097a7f212f14ef9f964d9f99aa9a341dca56f27b39577db5, 3175 schedule rows incl misInfo, statistics empty, 2 indexes, user_version 0), deleted fossil replaced 2026-12-22 and re-seeded the same day: programme_titles dictionary via cadence_schedule.py probe (8 manual seeds + mechanical fills, 46 rows) then seed_programmes.py --apply (54 programmes, 59 names, 12 dictionary inserts, Snap Judgement corrected to Snap Judgment; final dictionary 58 rows). scripts/kjzz-db-schema-0.9.21.sql was fossil-based and wrong; deleted, replaced by the freeze at the next release.",
   "extracted": "2026-12-22",
   "freeze_rule": "At release, copy scripts/kjzz-db-schema.sql to scripts/kjzz-db-schema-<version>.sql and stamp schema_release/schema_tag header lines + PRAGMA user_version. Living file never carries a version in its name.",
-  "indexes": [],
-  "package_version_at_extract": "0.9.15",
+  "indexes": ["IFK_ScheduleStartStop", "IFK_ScheduleWeekTitleDay"],
+  "package_version_at_extract": "0.9.21",
+  "restored_sha256": "bfc2bb7766ac32ed097a7f212f14ef9f964d9f99aa9a341dca56f27b39577db5",
   "schema_file": "scripts/kjzz-db-schema.sql",
   "source": "kjzz.db",
   "tables": {
+    "programme_names": {
+      "columns": [
+        "programme_id",
+        "true_title",
+        "file_title",
+        "kind",
+        "valid_from",
+        "valid_to",
+        "source_url"
+      ],
+      "rows_at_extract": 59
+    },
+    "programme_titles": {
+      "columns": [
+        "file_title",
+        "true_title",
+        "source",
+        "approved",
+        "programme_id"
+      ],
+      "rows_at_extract": 58
+    },
+    "programmes": {
+      "columns": [
+        "programme_id",
+        "canonical_title",
+        "first_seen",
+        "last_seen",
+        "status",
+        "description",
+        "url",
+        "notes"
+      ],
+      "rows_at_extract": 54
+    },
     "schedule": {
       "columns": [
         "start",
@@ -16,9 +52,14 @@
         "day",
         "title",
         "text",
-        "model"
+        "model",
+        "misInfo"
       ],
-      "rows_at_extract": 1261
+      "rows_at_extract": 3175
+    },
+    "statistics": {
+      "columns": ["week", "day", "title", "top100tuples"],
+      "rows_at_extract": 0
     }
   },
   "user_version_at_extract": 0
